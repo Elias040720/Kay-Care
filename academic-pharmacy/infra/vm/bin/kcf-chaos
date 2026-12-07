@@ -1,0 +1,27 @@
+#!/bin/bash
+# Kay Care Farmacia - prueba de tolerancia a fallas.
+# Mata el proceso de UNA replica del backend (simula un fallo real) y mide,
+# segundo a segundo, si la tienda sigue respondiendo y cuanto tarda Docker en
+# reiniciar el contenedor (restart: unless-stopped + healthcheck).
+set -euo pipefail
+victim=$(docker ps --filter name=kaycare-pharmacy-backend --format '{{.Names}}' | head -1)
+replicas=$(docker ps --filter name=kaycare-pharmacy-backend -q | wc -l)
+restarts_before=$(docker inspect -f '{{.RestartCount}}' "$victim")
+echo "Replicas del backend: ${replicas}. Victima: ${victim} (reinicios previos: ${restarts_before})"
+echo "Fallo inyectado: kill -9 al proceso frankenphp a las $(date +%H:%M:%S)"
+docker exec "$victim" sh -c 'kill -9 $(pidof frankenphp)' || true
+
+ok=0; fail=0; recovered=""
+for s in $(seq 1 45); do
+  code=$(curl -s -o /dev/null -m 2 -w '%{http_code}' http://127.0.0.1/api/v1/store/health || echo 000)
+  state=$(docker inspect -f '{{.State.Status}}/{{if .State.Health}}{{.State.Health.Status}}{{end}}' "$victim" 2>/dev/null || echo "?")
+  if [ "$code" = "200" ]; then ok=$((ok+1)); else fail=$((fail+1)); fi
+  printf '  t=%2ss  tienda HTTP %s  victima %s\n' "$s" "$code" "$state"
+  if [ -z "$recovered" ] && [ "$state" = "running/healthy" ] && [ "$s" -gt 2 ]; then recovered=$s; break; fi
+  sleep 1
+done
+echo
+echo "Reinicios de ${victim}: ${restarts_before} -> $(docker inspect -f '{{.RestartCount}}' "$victim")"
+echo "Respuestas OK: ${ok}  Fallidas: ${fail}"
+echo "Contenedor recuperado y sano en: ${recovered:-no en 45 s} s"
+[ "$replicas" -gt 1 ] && echo "Con ${replicas} replicas nginx sigue atendiendo con las demas mientras una se recupera."

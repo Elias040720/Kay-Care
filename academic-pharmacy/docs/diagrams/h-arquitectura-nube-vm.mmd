@@ -1,0 +1,38 @@
+%% (H) Arquitectura en la nube por capas (IaaS real) y su evolución PaaS diseñada (HA)
+flowchart LR
+    subgraph cliente [Capa de presentación]
+        nav[Navegador<br/>SPA Vue 3]
+    end
+
+    subgraph iaas [IaaS desplegado hoy · VM Standard_B2ats_v2]
+        direction TB
+        nginx[nginx<br/>estáticos + proxy inverso]
+        api[API REST Laravel 12<br/>stateless · sesiones en BD]
+        pg[(PostgreSQL 16<br/>volumen Docker persistente)]
+        compose[[Docker Compose<br/>orquestación · healthchecks<br/>restart unless-stopped · scale]]
+        nginx --> api --> pg
+        compose -.gestiona.- nginx & api & pg
+    end
+
+    subgraph servicios [Servicios gestionados de Azure usados]
+        blob[(Blob Storage<br/>respaldos 7 días)]
+        id[Identidad administrada<br/>rol mínimo sobre la cuenta]
+        monitor[Azure Monitor<br/>métricas · alerta · grupo de acciones]
+        arm[Azure Resource Manager<br/>run-command · auto-shutdown]
+    end
+
+    subgraph paas [PaaS diseñado con Terraform · no desplegado]
+        direction TB
+        aca[Container Apps<br/>2..N réplicas · autoscale HTTP]
+        pgf[(PostgreSQL Flexible<br/>HA con zona de reserva)]
+        la[Log Analytics]
+        aca --> pgf
+        aca -.-> la
+    end
+
+    nav -->|HTTP| nginx
+    api -.->|pg_dump diario| blob
+    id -.autoriza.- blob
+    iaas -.métricas.-> monitor
+    arm -.administra.-> iaas
+    iaas ==>|misma imagen Docker<br/>migración sin reescribir código| paas

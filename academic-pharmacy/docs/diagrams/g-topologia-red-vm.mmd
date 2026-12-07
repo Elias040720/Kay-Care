@@ -1,0 +1,45 @@
+%% (G) Topología de red real de la VM de exposición en Azure (northcentralus)
+flowchart TB
+    user([Usuarios en Internet]) -->|HTTP :80| pip
+
+    subgraph azure [Azure · North Central US]
+        pip[IP pública Standard estática<br/>kaycare-farmacia.northcentralus<br/>.cloudapp.azure.com]
+        nsg{{NSG kcf-expo-vmNSG<br/>permite 80/TCP prioridad 900<br/>niega el resto · SSH 22 cerrado}}
+        pip --> nsg
+
+        subgraph vnet [VNet 10.0.0.0/16]
+            subgraph subnet [Subred 10.0.0.0/24]
+                nic[NIC kcf-expo-vm<br/>IP privada 10.0.0.4]
+                subgraph vm [VM Ubuntu 24.04]
+                    dock[[Docker Engine<br/>+ agente de Azure]]
+                    subgraph web [Red web]
+                        fe[frontend nginx<br/>80 → 8080]
+                    end
+                    be[backend API Laravel<br/>1 a 4 réplicas<br/>en redes web y data]
+                    subgraph data [Red data · internal]
+                        db[(PostgreSQL 16<br/>sin puerto publicado)]
+                    end
+                    dock --> fe
+                    fe -->|/api/* por DNS de Docker| be
+                    be -->|5432| db
+                end
+                nic --> dock
+            end
+        end
+        nsg --> nic
+
+        subgraph paas [Servicios de Azure por la red troncal]
+            direction LR
+            imds[[IMDS 169.254.169.254<br/>token de la identidad administrada]]
+            sa[(Blob Storage kcfexpo17736<br/>contenedor respaldos-bd<br/>sin claves ni acceso público)]
+            mon[[Azure Monitor<br/>métricas + alerta CPU > 80 %]]
+            arm[[Azure Resource Manager<br/>run-command · start · stop · resize]]
+        end
+        dock -.->|1 pide token| imds
+        dock -->|2 sube respaldo HTTPS 443| sa
+        dock -.->|métricas| mon
+        arm -->|órdenes a la VM| dock
+    end
+
+    mon -->|correo| mail([Cuenta UTP del alumno])
+    admin([PC del alumno<br/>kcf-vm-manager.ps1]) -->|HTTPS 443| arm

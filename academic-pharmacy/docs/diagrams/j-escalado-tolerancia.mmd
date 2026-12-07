@@ -1,0 +1,25 @@
+%% (J) Escalabilidad, elasticidad y tolerancia a fallas aplicadas a Kay Care Farmacia
+flowchart TB
+    subgraph vertical [Escalabilidad vertical · scale up]
+        v1[B2ats_v2<br/>2 vCPU · 1 GiB] -->|az vm resize<br/>kcf-vm-manager opción 5| v2[B2s<br/>2 vCPU · 4 GiB] --> v3[B2ms<br/>2 vCPU · 8 GiB]
+    end
+
+    subgraph horizontal [Escalabilidad horizontal · scale out]
+        h0[nginx<br/>resolver de Docker valid=10s] --> r1[backend réplica 1]
+        h0 --> r2[backend réplica 2]
+        h0 --> r3[backend réplica 3]
+        hcmd[kcf-scale N<br/>docker compose --scale backend=N] -.crea/retira.-> r2 & r3
+    end
+
+    subgraph elastic [Elasticidad · automática]
+        e1[Auto-shutdown 23:59<br/>VM desasignada = 0 cómputo] --> e2[Encendido bajo demanda<br/>kcf-vm-manager opción 2]
+        e3[Diseño HA: Container Apps<br/>reglas HTTP · 2..N réplicas]
+    end
+
+    subgraph fault [Tolerancia a fallas]
+        f1[Fallo del proceso de la API] --> f2{¿otras réplicas?}
+        f2 -->|sí| f3[nginx reintenta en otra réplica<br/>proxy_next_upstream · sin caída]
+        f2 -->|no| f4[Docker reinicia el contenedor<br/>restart unless-stopped + healthcheck]
+        f5[Pérdida de datos] --> f6[Respaldo diario en Blob<br/>+ prueba de restauración kcf-restore-test]
+        f7[Fallo de la VM] --> f8[Disco administrado persistente<br/>snapshot incremental · recrear con cloud-init]
+    end

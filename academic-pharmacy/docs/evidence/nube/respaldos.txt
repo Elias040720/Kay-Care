@@ -1,0 +1,6 @@
+﻿
+== Respaldos guardados en Azure Blob Storage
+  (ejecutando dentro de la VM con 'az vm run-command'; tarda ~20-40 s)
+1 respaldo(s) en Blob Storage (https://kcfexpo17736.blob.core.windows.net/respaldos-bd):
+  kaycare_pharmacy-20261207T043258Z.sql.gz  11.4 KB  Mon, 07 Dec 2026 04:32:59 GMT
+

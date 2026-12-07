@@ -1,0 +1,14 @@
+#!/bin/bash
+# Kay Care Farmacia - estado de la VM y de los contenedores (monitoreo local).
+imds() { curl -fsS -H Metadata:true "http://169.254.169.254/metadata/instance/compute/$1?api-version=2021-02-01&format=text"; }
+echo "== VM (Azure Instance Metadata Service)"
+echo "  nombre: $(imds name)  tamano: $(imds vmSize)  region: $(imds location)  zona: $(imds zone || true)"
+echo "  encendida desde: $(uptime -s)  carga: $(cut -d' ' -f1-3 /proc/loadavg)"
+free -m | awk 'NR==2{printf "  RAM: %s/%s MB usados  ", $3, $2} NR==3{printf "swap: %s/%s MB\n", $3, $2}'
+df -h / | awk 'NR==2{print "  disco: "$3" usados de "$2" ("$5")"}'
+echo "== Contenedores"
+docker ps --filter name=kaycare-pharmacy --format 'table {{.Names}}\t{{.Status}}\t{{.Ports}}'
+echo "== Consumo"
+docker stats --no-stream --format 'table {{.Name}}\t{{.CPUPerc}}\t{{.MemUsage}}\t{{.NetIO}}' | grep -E 'NAME|kaycare'
+echo "== Salud de la tienda"
+echo "  $(curl -s -m 3 http://127.0.0.1/api/v1/store/health)"

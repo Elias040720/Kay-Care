@@ -1,0 +1,39 @@
+#!/bin/bash
+# Kay Care Farmacia - escalado horizontal de la API dentro de la VM.
+#   sudo kcf-scale 3   -> 3 replicas del backend (nginx reparte por DNS de Docker)
+#   sudo kcf-scale 1   -> vuelve a 1
+set -euo pipefail
+n="${1:?Uso: kcf-scale <replicas 1-4>}"
+[[ "$n" =~ ^[1-4]$ ]] || { echo "Usa entre 1 y 4 replicas (la VM tiene 1 GB de RAM)."; exit 1; }
+cd /opt/kaycare/academic-pharmacy
+echo "Escalando backend a ${n} replica(s)..."
+docker compose up -d --no-deps --no-recreate --scale backend="$n" backend
+echo "Esperando a que todas las replicas esten sanas..."
+for i in $(seq 1 60); do
+  healthy=$(docker ps --filter name=kaycare-pharmacy-backend --filter health=healthy -q | wc -l)
+  [ "$healthy" -ge "$n" ] && break
+  sleep 2
+done
+docker ps --filter name=kaycare-pharmacy-backend --format 'table {{.Names}}\t{{.Status}}'
+
+cpu_usec() { # tiempo de CPU acumulado del contenedor (cgroup v2)
+  local id; id=$(docker inspect -f '{{.Id}}' "$1")
+  awk '/^usage_usec/{print $2}' "/sys/fs/cgroup/system.slice/docker-${id}.scope/cpu.stat" 2>/dev/null || echo 0
+}
+replicas=$(docker ps --filter name=kaycare-pharmacy-backend --format '{{.Names}}' | sort)
+declare -A before
+for c in $replicas; do before[$c]=$(cpu_usec "$c"); done
+
+echo
+echo "Carga de prueba: 150 peticiones al catalogo a traves de nginx (10 en paralelo)..."
+start=$(date +%s%N)
+seq 150 | xargs -P 10 -I{} curl -s -o /dev/null -w '%{http_code}\n' \
+  "http://127.0.0.1/api/v1/store/products?per_page=12" | sort | uniq -c | sed 's/^/  HTTP /'
+echo "  duracion: $(( ($(date +%s%N) - start) / 1000000 )) ms"
+echo
+echo "Trabajo realizado por cada replica durante la carga (CPU consumida):"
+for c in $replicas; do
+  printf '  %-28s %6d ms de CPU\n' "$c" $(( ($(cpu_usec "$c") - ${before[$c]}) / 1000 ))
+done
+echo
+docker stats --no-stream --format 'table {{.Name}}\t{{.CPUPerc}}\t{{.MemUsage}}' | grep -E 'NAME|kaycare'

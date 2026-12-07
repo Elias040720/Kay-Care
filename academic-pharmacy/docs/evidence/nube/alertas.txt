@@ -1,0 +1,6 @@
+﻿
+== Alertas de Azure Monitor
+Alerta             Activa    Severidad    Condicion       Umbral
+-----------------  --------  -----------  --------------  --------
+kcf-alerta-cpu-80  True      2            Percentage CPU  80.0
+

@@ -1,0 +1,10 @@
+﻿
+== Respaldo de PostgreSQL a Azure Blob Storage
+  (ejecutando dentro de la VM con 'az vm run-command'; tarda ~20-40 s)
+1/3 pg_dump de kaycare_pharmacy (contenedor kaycare-pharmacy-db-1)...
+    12K comprimido
+2/3 subiendo a https://kcfexpo17736.blob.core.windows.net/respaldos-bd/kaycare_pharmacy-20261207T043258Z.sql.gz con la identidad administrada...
+    subido
+3/3 limpieza local (se conservan los 3 mas recientes)
+RESPALDO OK: kaycare_pharmacy-20261207T043258Z.sql.gz
+

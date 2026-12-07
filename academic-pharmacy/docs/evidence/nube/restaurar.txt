@@ -1,0 +1,12 @@
+﻿
+== Prueba de restauracion (base temporal)
+  (ejecutando dentro de la VM con 'az vm run-command'; tarda ~20-40 s)
+Respaldo: kaycare_pharmacy-20261207T043258Z.sql.gz
+Restaurado en 0 s
+  Produccion : 21 pedidos, 24 productos, 766 unidades
+  Restaurada : 21 pedidos, 24 productos, 766 unidades
+RESTAURACION OK (base temporal eliminada)
+
+[stderr]
+NOTICE:  database "kcf_restore_test" does not exist, skipping
+

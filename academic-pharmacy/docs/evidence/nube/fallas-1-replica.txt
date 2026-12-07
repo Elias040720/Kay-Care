@@ -1,0 +1,16 @@
+﻿
+== Prueba de tolerancia a fallas
+  (ejecutando dentro de la VM con 'az vm run-command'; tarda ~20-40 s)
+Replicas del backend: 1. Victima: kaycare-pharmacy-backend-1 (reinicios previos: 0)
+Fallo inyectado: kill -9 al proceso frankenphp a las 04:40:01
+  t= 1s  tienda HTTP 502  victima restarting/unhealthy
+  t= 2s  tienda HTTP 502  victima running/starting
+  t= 3s  tienda HTTP 200  victima running/starting
+  t= 4s  tienda HTTP 200  victima running/starting
+  t= 5s  tienda HTTP 200  victima running/starting
+  t= 6s  tienda HTTP 200  victima running/healthy
+
+Reinicios de kaycare-pharmacy-backend-1: 0 -> 1
+Respuestas OK: 4  Fallidas: 2
+Contenedor recuperado y sano en: 6 s
+

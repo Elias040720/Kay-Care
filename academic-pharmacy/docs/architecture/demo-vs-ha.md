@@ -8,7 +8,7 @@
 | HA **probada localmente** | Sí, parcialmente | `scripts/ha-local-test.sh`: 2 réplicas de la API detrás de nginx; se detiene una con tráfico en curso. Resultado del 12-nov-2026: **179 de 180 solicitudes OK**; se perdió 1 (timeout) en el instante del fallo y ninguna después. Solo cubre la capa de API: PostgreSQL local sigue siendo único. |
 | HA **desplegada y verificada en Azure** | **No** | No se desplegó ningún entorno. No se afirma disponibilidad medida en la nube. |
 
-> **Ningún entorno ha sido desplegado en Azure** (verificado en solo lectura el 12-nov-2026). Las columnas describen lo que **define el código Terraform** (`infra/terraform/environments/demo` y `…/ha`), validado con `terraform validate`. No se reportan cifras de disponibilidad medidas porque no existen mediciones.
+> **Ninguno de estos dos entornos de Terraform está desplegado en Azure** (verificado en solo lectura el 12-nov-2026). Aparte, desde el 3-dic-2026 existe una VM de exposición (IaaS) descrita en [`../nube/TEMAS-NUBE.md`](../nube/TEMAS-NUBE.md). Las columnas describen lo que **define el código Terraform** (`infra/terraform/environments/demo` y `…/ha`), validado con `terraform validate`. No se reportan cifras de disponibilidad medidas porque no existen mediciones.
 
 ## Comparación por componente
 

@@ -1,0 +1,48 @@
+#!/bin/bash
+# Kay Care Farmacia - respaldo de PostgreSQL a Azure Blob Storage.
+# Usa la identidad administrada de la VM (sin claves ni contrasenas).
+#   sudo kcf-backup            -> respalda y sube
+#   sudo kcf-backup --listar   -> lista los respaldos del contenedor
+set -euo pipefail
+source /etc/kcf.env   # KCF_STORAGE_ACCOUNT, KCF_BACKUP_CONTAINER
+
+blob_base="https://${KCF_STORAGE_ACCOUNT}.blob.core.windows.net/${KCF_BACKUP_CONTAINER}"
+token() {
+  curl -fsS -H Metadata:true \
+    "http://169.254.169.254/metadata/identity/oauth2/token?api-version=2018-02-01&resource=https://storage.azure.com/" \
+    | python3 -c 'import sys, json; print(json.load(sys.stdin)["access_token"])'
+}
+
+if [ "${1:-}" = "--listar" ]; then
+  curl -fsS -H "Authorization: Bearer $(token)" -H "x-ms-version: 2021-08-06" \
+    "${blob_base}?restype=container&comp=list" \
+    | python3 -c '
+import sys, xml.etree.ElementTree as ET
+root = ET.fromstring(sys.stdin.read())
+blobs = root.findall(".//Blob")
+print("%d respaldo(s) en Blob Storage (%s):" % (len(blobs), sys.argv[1]))
+for b in blobs:
+    p = b.find("Properties")
+    print("  %s  %.1f KB  %s" % (b.findtext("Name"), int(p.findtext("Content-Length")) / 1024, p.findtext("Last-Modified")))' "$blob_base"
+  exit 0
+fi
+
+db=$(docker ps --filter name=kaycare-pharmacy-db --format '{{.Names}}' | head -1)
+ts=$(date -u +%Y%m%dT%H%M%SZ)
+name="kaycare_pharmacy-${ts}.sql.gz"
+mkdir -p /var/backups/kcf
+file="/var/backups/kcf/${name}"
+
+echo "1/3 pg_dump de kaycare_pharmacy (contenedor ${db})..."
+docker exec "$db" pg_dump -U pharmacy_app -d kaycare_pharmacy --no-owner --no-privileges | gzip -9 > "$file"
+echo "    $(du -h "$file" | cut -f1) comprimido"
+
+echo "2/3 subiendo a ${blob_base}/${name} con la identidad administrada..."
+curl -fsS -X PUT -H "Authorization: Bearer $(token)" -H "x-ms-version: 2021-08-06" \
+  -H "x-ms-blob-type: BlockBlob" -H "Content-Type: application/gzip" \
+  --data-binary @"$file" "${blob_base}/${name}" -o /dev/null
+echo "    subido"
+
+echo "3/3 limpieza local (se conservan los 3 mas recientes)"
+ls -1t /var/backups/kcf/*.sql.gz | tail -n +4 | xargs -r rm -f
+echo "RESPALDO OK: ${name}"
