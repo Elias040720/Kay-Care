@@ -1,0 +1,22 @@
+﻿
+== Estado de la maquina virtual
+
+
+disco_nombre : kcf-expo-vm_OsDisk_1_82640192f300435087e34e0b4f184e4f
+disco_tipo   : Premium_LRS
+estado       : VM running
+fqdn         : kaycare-farmacia.northcentralus.cloudapp.azure.com
+identidad    : SystemAssigned
+imagen       : ubuntu-24_04-lts
+ip_privada   : 10.0.0.4
+ip_publica   : 20.221.240.127
+region       : northcentralus
+tamano       : Standard_B2ats_v2
+
+
+
+
+  Disco del sistema: 64 GB (Premium_LRS)
+  Apagado automatico diario: 0459 UTC (23:59 hora de Lima)
+  Tienda: http://kaycare-farmacia.northcentralus.cloudapp.azure.com
+

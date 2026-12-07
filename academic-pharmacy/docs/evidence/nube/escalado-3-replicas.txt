@@ -1,0 +1,32 @@
+﻿
+== Escalado horizontal de la API a 3 replica(s)
+  (ejecutando dentro de la VM con 'az vm run-command'; tarda ~20-40 s)
+Escalando backend a 3 replica(s)...
+Esperando a que todas las replicas esten sanas...
+NAMES                        STATUS
+kaycare-pharmacy-backend-3   Up About a minute (healthy)
+kaycare-pharmacy-backend-2   Up About a minute (healthy)
+kaycare-pharmacy-backend-1   Up 28 minutes (healthy)
+
+Carga de prueba: 150 peticiones al catalogo a traves de nginx (10 en paralelo)...
+  HTTP     122 200
+  HTTP      28 429
+  duracion: 4420 ms
+
+Trabajo realizado por cada replica durante la carga (CPU consumida):
+  kaycare-pharmacy-backend-1     1348 ms de CPU
+  kaycare-pharmacy-backend-2     1441 ms de CPU
+  kaycare-pharmacy-backend-3     1218 ms de CPU
+
+NAME                          CPU %     MEM USAGE / LIMIT
+kaycare-pharmacy-backend-3    0.00%     67.01MiB / 837MiB
+kaycare-pharmacy-backend-2    0.00%     65.18MiB / 837MiB
+kaycare-pharmacy-frontend-1   0.00%     9.18MiB / 837MiB
+kaycare-pharmacy-backend-1    0.00%     53.74MiB / 837MiB
+kaycare-pharmacy-db-1         0.57%     25.56MiB / 837MiB
+
+[stderr]
+ Container kaycare-pharmacy-backend-1  Running
+ Container kaycare-pharmacy-backend-2  Running
+ Container kaycare-pharmacy-backend-3  Running
+

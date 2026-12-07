@@ -1,0 +1,21 @@
+#!/bin/bash
+# Kay Care Farmacia - prueba de recuperacion: restaura el ultimo respaldo en
+# una base TEMPORAL (kcf_restore_test), compara conteos y la borra.
+# No toca la base de produccion kaycare_pharmacy.
+set -euo pipefail
+db=$(docker ps --filter name=kaycare-pharmacy-db --format '{{.Names}}' | head -1)
+file=$(ls -1t /var/backups/kcf/*.sql.gz 2>/dev/null | head -1 || true)
+[ -n "$file" ] || { echo "No hay respaldos locales. Ejecuta primero: sudo kcf-backup"; exit 1; }
+
+psqlc() { docker exec -i "$db" psql -U pharmacy_app -v ON_ERROR_STOP=1 -q "$@"; }
+count() { psqlc -d "$1" -tAc "SELECT (SELECT count(*) FROM orders)||' pedidos, '||(SELECT count(*) FROM products)||' productos, '||(SELECT sum(stock) FROM products)||' unidades'"; }
+
+echo "Respaldo: $(basename "$file")"
+psqlc -d postgres -c "DROP DATABASE IF EXISTS kcf_restore_test" -c "CREATE DATABASE kcf_restore_test"
+start=$(date +%s)
+gunzip -c "$file" | psqlc -d kcf_restore_test > /dev/null
+echo "Restaurado en $(( $(date +%s) - start )) s"
+echo "  Produccion : $(count kaycare_pharmacy)"
+echo "  Restaurada : $(count kcf_restore_test)"
+psqlc -d postgres -c "DROP DATABASE kcf_restore_test"
+echo "RESTAURACION OK (base temporal eliminada)"

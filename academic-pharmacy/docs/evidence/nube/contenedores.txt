@@ -1,0 +1,23 @@
+﻿
+== Contenedores y recursos dentro de la VM
+  (ejecutando dentro de la VM con 'az vm run-command'; tarda ~20-40 s)
+== VM (Azure Instance Metadata Service)
+  nombre: kcf-expo-vm  tamano: Standard_B2ats_v2  region: northcentralus  zona: 
+  encendida desde: 2026-12-07 04:09:13  carga: 0.51 0.50 0.38
+  RAM: 384/836 MB usados  swap: 138/2047 MB
+  disco: 6.8G usados de 61G (12%)
+== Contenedores
+NAMES                         STATUS                        PORTS
+kaycare-pharmacy-backend-2    Up 43 seconds (healthy)       80/tcp, 443/tcp, 2019/tcp, 8080/tcp, 443/udp
+kaycare-pharmacy-frontend-1   Up 32 minutes (healthy)       0.0.0.0:80->8080/tcp, 0.0.0.0:8088->8080/tcp, [::]:80->8080/tcp, [::]:8088->8080/tcp
+kaycare-pharmacy-backend-1    Up About a minute (healthy)   80/tcp, 443/tcp, 2019/tcp, 8080/tcp, 443/udp
+kaycare-pharmacy-db-1         Up 32 minutes (healthy)       5432/tcp
+== Consumo
+NAME                          CPU %     MEM USAGE / LIMIT   NET I/O
+kaycare-pharmacy-backend-2    0.00%     51.5MiB / 837MiB    1.03MB / 1.3MB
+kaycare-pharmacy-frontend-1   0.00%     9.18MiB / 837MiB    5.48MB / 5.77MB
+kaycare-pharmacy-backend-1    0.00%     51.64MiB / 837MiB   775kB / 961kB
+kaycare-pharmacy-db-1         0.00%     12.26MiB / 837MiB   2.9MB / 6.01MB
+== Salud de la tienda
+  {"status":"ok","service":"kay-care-farmacia-api","database":"ok","time":"2026-12-07T04:41:32+00:00"}
+

@@ -1,0 +1,46 @@
+#cloud-config
+# Kay Care Farmacia - VM de exposicion (proyecto academico, sin ventas reales)
+package_update: true
+packages:
+  - docker.io
+  - docker-compose-v2
+  - docker-buildx
+  - git
+  - openssl
+write_files:
+  - path: /opt/kcf-setup.sh
+    permissions: "0700"
+    content: |
+      #!/bin/bash
+      set -euxo pipefail
+      FQDN="__FQDN__"
+      if ! swapon --show | grep -q /swapfile; then
+        fallocate -l 2G /swapfile && chmod 600 /swapfile && mkswap /swapfile && swapon /swapfile
+        echo '/swapfile none swap sw 0 0' >> /etc/fstab
+      fi
+      systemctl enable --now docker
+      [ -d /opt/kaycare ] || git clone --depth 1 https://github.com/Elias040720/Kay-Care.git /opt/kaycare
+      cd /opt/kaycare/academic-pharmacy
+      umask 077
+      if [ ! -f .env ]; then
+        {
+          echo "PHARMACY_DB_PASSWORD=$(openssl rand -hex 24)"
+          echo "PHARMACY_APP_KEY=base64:$(openssl rand -base64 32)"
+          echo "PHARMACY_ADMIN_PASSWORD=$(openssl rand -base64 24 | tr -d '/+=' | cut -c1-20)"
+        } > .env
+      fi
+      cat > docker-compose.override.yml <<EOF
+      services:
+        backend:
+          environment:
+            APP_URL: http://${FQDN}
+            SANCTUM_STATEFUL_DOMAINS: ${FQDN}
+            PHARMACY_ALLOWED_ORIGINS: http://${FQDN}
+        frontend:
+          ports:
+            - "80:8080"
+      EOF
+      docker compose up -d --build
+      echo "KCF-READY" > /opt/kcf-status
+runcmd:
+  - [bash, -c, "/opt/kcf-setup.sh > /var/log/kcf-setup.log 2>&1 || echo KCF-FAILED > /opt/kcf-status"]

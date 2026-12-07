@@ -81,4 +81,25 @@ describe('cart store', () => {
     expect(cart.issueFor(6)).toBeUndefined()
     expect(cart.hasIssues).toBe(false)
   })
+
+  it('una respuesta vieja no vuelve a bloquear si la cantidad ya se corrigió', async () => {
+    const cart = useCartStore()
+    cart.add(makeProduct({ id: 7, price_cents: 1000, stock: 10 }), 3)
+    let resolve!: (v: Awaited<ReturnType<typeof storeApi.validateCart>>) => void
+    vi.mocked(storeApi.validateCart).mockReturnValue(new Promise((r) => { resolve = r }))
+
+    const pending = cart.validate()
+    // El usuario baja a 2 mientras el servidor responde por el carrito de 3.
+    cart.setQuantity(7, 2)
+    resolve({
+      valid: false,
+      lines: [{ product_id: 7, sku: 'X', name: 'X', unit_price_cents: 1000, quantity: 3, line_total_cents: 3000, available_stock: 2 }],
+      issues: [{ product_id: 7, code: 'insufficient_stock', available: 2, requested: 3 }],
+      totals: { items_count: 3, subtotal_cents: 0, tax_cents: 0, total_cents: 3000 },
+    })
+
+    expect(await pending).toBe(true)
+    expect(cart.issueFor(7)).toBeUndefined()
+    expect(cart.hasIssues).toBe(false)
+  })
 })

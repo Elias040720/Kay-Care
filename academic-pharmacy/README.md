@@ -11,8 +11,10 @@ La interfaz sigue los patrones de navegación de las farmacias online peruanas (
 |---|---|
 | `backend/` | API Laravel 12 en `/api/v1/store` (Form Requests, servicios de dominio, admin con sesión, 70 pruebas) |
 | `frontend/` | SPA Vue 3 + TypeScript + Vite + Tailwind + Vue Router + Pinia + Lucide (45 pruebas + E2E Playwright) |
+| `frontend/public/products/` | 24 imágenes reales de producto (`<SKU>.jpg`, fuentes abiertas) servidas estáticamente por nginx |
 | `docker-compose.yml` | PostgreSQL 16 + API + nginx, volumen persistente |
 | `infra/terraform/` | Módulos y entornos `demo` y `ha` para Azure (**no desplegados**) |
+| `infra/vm/` | `cloud-init` y herramientas de operación de la VM de exposición (respaldo, restauración, escalado, fallas, estado) |
 | `scripts/` | Smoke test, concurrencia, alta disponibilidad local, diagramas, preflight y despliegue de Azure |
 | `docs/` | Informe (md + pdf), diagramas, evidencias, costos, procedimiento del día de la exposición y guía |
 | `../.github/workflows/pharmacy-*.yml` | CI, y CD solo manual |
@@ -28,6 +30,7 @@ docker compose up --build
 - **Tienda:** <http://localhost:8088>
 - **Administración:** <http://localhost:8088/admin>, usuario `admin@farmacia.demo`. Si `PHARMACY_ADMIN_PASSWORD` está vacía, la contraseña temporal aparece **una sola vez** en `docker compose logs backend`.
 - **Datos:** el volumen `kaycare-pharmacy_pharmacy_pgdata` persiste entre reinicios. `docker compose down -v` lo elimina.
+- **Imágenes de productos:** los 24 productos demo usan imágenes locales en `frontend/public/products/<SKU>.jpg` (asignadas por `CatalogSeeder` y la migración `2026_11_25_000100_set_demo_product_images`). `Product::imageUrl()` sirve rutas absolutas `/products/...` desde el frontend y conserva `/storage/...` para imágenes subidas desde `/admin`.
 
 Verificaciones locales:
 
@@ -57,9 +60,19 @@ cd frontend && npm test && npm run lint && npm run typecheck && npm run build
 cd frontend && ADMIN_PASSWORD=... npx playwright test     # evidencia → docs/evidence/
 ```
 
-## Azure: preparado, sin desplegar
+## Azure
 
-No existe ningún recurso de la farmacia en Azure. **Consumo de créditos de la farmacia: US$ 0.** El despliegue se hará solo el día de la exposición, con autorización expresa. El procedimiento está en [`docs/deploy/DIA-EXPOSICION.md`](docs/deploy/DIA-EXPOSICION.md).
+### Desplegado: VM de exposición (IaaS)
+
+Desde el 3-dic-2026 la tienda corre en una VM de Azure, con autorización expresa del titular: <http://kaycare-farmacia.northcentralus.cloudapp.azure.com>.
+
+- **Recursos:** grupo `kaycare-farmacia-expo-rg` (`northcentralus`) con VM `Standard_B2ats_v2` + Docker, Blob Storage para respaldos con identidad administrada, y alerta de CPU en Azure Monitor.
+- **Gestión:** `scripts/kcf-vm-manager.ps1` (aplicación de gerenciamiento de la VM: estado, ciclo de vida, métricas, escalado, prueba de fallas, respaldos).
+- **Temas del curso aplicados, con evidencia real:** [`docs/nube/TEMAS-NUBE.md`](docs/nube/TEMAS-NUBE.md).
+
+### Preparado, sin desplegar: Container Apps (Terraform DEMO y HA)
+
+Los entornos de Terraform no están desplegados. Su procedimiento está en [`docs/deploy/DIA-EXPOSICION.md`](docs/deploy/DIA-EXPOSICION.md).
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File scripts\azure-preflight.ps1   # solo lectura
@@ -68,7 +81,7 @@ powershell -ExecutionPolicy Bypass -File scripts\deploy-azure.ps1      # crea re
 
 - **Costo estimado del día:** ≈ US$ 0,60 si se retira ese mismo día. Detalle en [`docs/report/costos.md`](docs/report/costos.md).
 - **GitHub Actions:** `pharmacy-deploy.yml` solo se ejecuta a mano desde `main`, con la confirmación `DESPLEGAR-<entorno>` y aprobación del Environment. Ningún push lo dispara, y la CI lo comprueba.
-- **URL pública:** se obtendrá el día de la exposición.
+- **URL pública de Container Apps:** solo existiría si se despliegan los entornos de Terraform.
 
 ## Documentación
 
@@ -79,4 +92,5 @@ powershell -ExecutionPolicy Bypass -File scripts\deploy-azure.ps1      # crea re
 - Evidencias: [`docs/evidence/`](docs/evidence/)
 - Amenazas: [`docs/security/threat-matrix.md`](docs/security/threat-matrix.md)
 - DEMO vs HA: [`docs/architecture/demo-vs-ha.md`](docs/architecture/demo-vs-ha.md)
+- **Temas de nube (VM, almacenamiento, contenedores, red, orquestación, monitoreo, escalado, tolerancia a fallas, CPD físico e híbrido):** [`docs/nube/TEMAS-NUBE.md`](docs/nube/TEMAS-NUBE.md) · diagramas G–J · evidencias en [`docs/evidence/nube/`](docs/evidence/nube/)
 - Guía de exposición: [`docs/PRESENTACION.md`](docs/PRESENTACION.md)

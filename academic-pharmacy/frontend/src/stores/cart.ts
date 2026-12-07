@@ -120,8 +120,15 @@ export const useCartStore = defineStore('cart', () => {
           if (line) line.stock = 0
         }
       }
-      issues.value = result.issues
-      return result.valid
+      // La respuesta describe el carrito al momento de enviarla. Si el usuario
+      // ya corrigió una cantidad o quitó la línea mientras tanto, ese aviso
+      // está viejo y no debe volver a bloquear el checkout.
+      issues.value = result.issues.filter((issue) => {
+        const line = lines.value.find((l) => l.product_id === issue.product_id)
+        if (!line) return false
+        return issue.code === 'unavailable' || line.quantity > issue.available
+      })
+      return issues.value.length === 0 && !hasIssues.value
     } finally {
       validating.value = false
     }

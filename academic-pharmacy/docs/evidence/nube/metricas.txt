@@ -1,0 +1,7 @@
+﻿
+== Azure Monitor - metricas de la VM (ultima hora, promedio cada 5 min)
+  Percentage CPU           ultimo: 7.3 %        tendencia: [#_-=__=]
+  Available Memory Bytes   ultimo: 448 MB       tendencia: [-**###*]
+  Network In Total         ultimo: 373.4 KB     tendencia: [ __#___]
+  Network Out Total        ultimo: 530.7 KB     tendencia: [ *=##==]
+

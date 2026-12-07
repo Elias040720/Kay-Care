@@ -1,0 +1,51 @@
+%% (I) Diseño físico de un centro de datos empresarial para una cadena de farmacias (on-premise) con conexión híbrida a Azure
+flowchart TB
+    isp1([ISP 1 · fibra]) & isp2([ISP 2 · radioenlace]) --> edge
+
+    subgraph cpd [CPD Lima · Tier III]
+        edge[Routers de borde redundantes<br/>BGP · doble acometida]
+        fw[Firewalls de nueva generación<br/>par activo-pasivo · IPS]
+        edge --> fw
+
+        subgraph dmz [DMZ · VLAN 10]
+            lb[Balanceadores de carga<br/>par HA · TLS]
+            webs[Rack A · 3 servidores web<br/>nginx en VMs]
+            lb --> webs
+        end
+
+        subgraph core [Red interna]
+            sw[Switches core apilados<br/>2×10 GbE · VLANs]
+            hv[Rack B · clúster de virtualización<br/>3 hosts hipervisor · HA y migración en vivo<br/>VMs de API y servicios]
+            dbs[Rack C · base de datos<br/>primaria + réplica síncrona]
+            san[(Almacenamiento SAN · RAID 10<br/>snapshots cada hora)]
+            bkp[(Servidor de respaldos<br/>regla 3-2-1)]
+            noc[NOC · monitoreo 24/7<br/>métricas · logs · alertas]
+        end
+
+        fw --> lb
+        fw --> sw
+        webs --> sw
+        sw --> hv --> dbs
+        sw --> noc
+        hv & dbs --- san
+        san --> bkp
+
+        subgraph fisico [Instalaciones]
+            ups[UPS N+1 · 15 min] --> gen[Grupo electrógeno · 48 h]
+            crac[Climatización de precisión<br/>pasillos frío/caliente]
+            seg[Control de acceso biométrico<br/>CCTV · detección y extinción de incendios]
+        end
+    end
+
+    subgraph tiendas [Locales de la cadena]
+        pos[POS y estaciones<br/>de cada farmacia]
+    end
+    pos -->|VPN SD-WAN| edge
+
+    subgraph nube [Azure · recuperación]
+        vpngw[VPN Gateway]
+        dr[VMs y contenedores en espera<br/>réplica de la base · Blob para respaldos]
+    end
+    edge <-->|VPN IPsec sitio a sitio| vpngw
+    vpngw --> dr
+    bkp -.copia externa cifrada.-> dr
