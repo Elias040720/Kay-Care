@@ -36,6 +36,21 @@ class CatalogTest extends TestCase
         $this->getJson(self::API.'/products?q=aloe-9')->assertOk()->assertJsonCount(1, 'data');
     }
 
+    public function test_search_ignores_accents_and_enye(): void
+    {
+        Product::factory()->create(['name' => 'Termómetro digital demo', 'slug' => 'termometro-demo']);
+        Product::factory()->create(['name' => 'Crema para pañal demo', 'slug' => 'crema-panal-demo']);
+        Product::factory()->create(['name' => 'Gel Aloe Demo', 'slug' => 'gel-aloe-demo', 'brand' => 'ÁLOE VIVO']);
+
+        foreach (['termometro', 'TERMOMETRO', 'termómetro', 'Termómetro'] as $q) {
+            $this->getJson(self::API.'/products?q='.urlencode($q))->assertOk()
+                ->assertJsonCount(1, 'data')->assertJsonPath('data.0.slug', 'termometro-demo');
+        }
+        $this->getJson(self::API.'/products?q=panal')->assertOk()->assertJsonPath('data.0.slug', 'crema-panal-demo');
+        $this->getJson(self::API.'/products?q=pañal')->assertOk()->assertJsonPath('data.0.slug', 'crema-panal-demo');
+        $this->getJson(self::API.'/products?q=aloe%20vivo')->assertOk()->assertJsonPath('data.0.slug', 'gel-aloe-demo');
+    }
+
     public function test_search_treats_wildcards_and_sql_as_literal_text(): void
     {
         Product::factory()->count(3)->create();

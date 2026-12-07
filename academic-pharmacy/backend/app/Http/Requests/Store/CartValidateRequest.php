@@ -3,6 +3,7 @@
 namespace App\Http\Requests\Store;
 
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Validator;
 
 class CartValidateRequest extends FormRequest
 {
@@ -23,6 +24,31 @@ class CartValidateRequest extends FormRequest
             'items.*.product_id' => ['required', 'integer', 'min:1'],
             // Sin cantidades negativas ni cero; tope demostrativo por línea.
             'items.*.quantity' => ['required', 'integer', 'min:1', 'max:'.self::MAX_QUANTITY],
+        ];
+    }
+
+    /**
+     * El tope por producto se aplica también tras fusionar líneas repetidas
+     * del mismo product_id (p. ej. dos líneas de 6 suman 12 y no se aceptan).
+     *
+     * @return list<callable(Validator): void>
+     */
+    public function after(): array
+    {
+        return [
+            function (Validator $validator) {
+                if ($validator->errors()->isNotEmpty()) {
+                    return;
+                }
+                $totals = [];
+                foreach ((array) $this->input('items', []) as $item) {
+                    $id = (int) $item['product_id'];
+                    $totals[$id] = ($totals[$id] ?? 0) + (int) $item['quantity'];
+                }
+                if ($totals !== [] && max($totals) > self::MAX_QUANTITY) {
+                    $validator->errors()->add('items', 'La cantidad máxima por producto es '.self::MAX_QUANTITY.'.');
+                }
+            },
         ];
     }
 

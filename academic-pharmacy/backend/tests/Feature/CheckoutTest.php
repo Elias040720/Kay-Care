@@ -132,6 +132,28 @@ class CheckoutTest extends TestCase
         $this->assertSame(0, $p->fresh()->stock);
     }
 
+    public function test_per_product_maximum_applies_after_merging_lines(): void
+    {
+        $p = Product::factory()->stock(50)->create();
+
+        $this->checkout([
+            ['product_id' => $p->id, 'quantity' => 6],
+            ['product_id' => $p->id, 'quantity' => 6],
+        ])->assertStatus(422)->assertJsonValidationErrors('items');
+
+        $this->postJson('/api/v1/store/cart/validate', ['items' => [
+            ['product_id' => $p->id, 'quantity' => 10],
+            ['product_id' => $p->id, 'quantity' => 1],
+        ]])->assertStatus(422);
+
+        $this->checkout([
+            ['product_id' => $p->id, 'quantity' => 4],
+            ['product_id' => $p->id, 'quantity' => 6],
+        ])->assertCreated()->assertJsonPath('data.items_count', 10);
+
+        $this->assertSame(40, $p->fresh()->stock);
+    }
+
     public function test_same_idempotency_key_replays_the_original_order_once(): void
     {
         $p = Product::factory()->stock(10)->create();
